@@ -29,31 +29,16 @@ ON = 1
 OFF = 0
 
 
-def cpu_features():
-    from collections import namedtuple
+def has_aes():
+    if not IS_X86:
+        return False
 
-    CpuFeatures = namedtuple(
-        "CpuFeatures", ['sse41', 'sse42', 'aes', 'avx', 'avx2'])
+    try:
+        from cpuid import _is_set
 
-    sse41 = sse42 = aes = avx = avx2 = False
-
-    if IS_X86:
-        try:
-            from cpuid import _is_set
-
-            sse41 = _is_set(1, 2, 19) == 'Yes'
-            sse42 = _is_set(1, 2, 20) == 'Yes'
-            aes = _is_set(1, 2, 25) == 'Yes'
-            avx = _is_set(1, 2, 28) == 'Yes'
-            avx2 = _is_set(7, 1, 5) == 'Yes'
-        except ImportError:
-            if IS_64BITS:
-                sse41 = sse42 = aes = avx = avx2 = True
-
-    return CpuFeatures(sse41, sse42, aes, avx, avx2)
-
-
-cpu = cpu_features()
+        return _is_set(1, 2, 25) == 'Yes'
+    except ImportError:
+        return IS_64BITS
 
 
 macros = []
@@ -147,7 +132,7 @@ c_libraries = [(
             'src/smhasher/t1ha/t1ha2.c',
         ])),
         "macros": [
-            ("T1HA0_AESNI_AVAILABLE", ON if cpu.aes else OFF),
+            ("T1HA0_AESNI_AVAILABLE", ON if has_aes() else OFF),
             ("T1HA0_RUNTIME_SELECT", ON),
         ],
         "cflags": extra_compile_args,
